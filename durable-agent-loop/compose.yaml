@@ -1,0 +1,45 @@
+# Backends for the three engines. Everything listens on 127.0.0.1 only.
+#
+#   docker compose up -d temporal   # Temporal dev server (gRPC 7233, UI 8233)
+#   docker compose up -d restate    # Restate Server (ingress 8080, admin/UI 9070)
+#   docker compose up -d postgres   # PostgreSQL for DBOS (5432)
+services:
+  temporal:
+    image: temporalio/temporal:1.10.1
+    command: ["server", "start-dev", "--ip", "0.0.0.0", "--ui-ip", "0.0.0.0", "--db-filename", "/data/temporal.db"]
+    ports:
+      - "127.0.0.1:7233:7233"
+      - "127.0.0.1:8233:8233"
+    volumes:
+      - temporal-data:/data
+    user: "0:0" # the image's user cannot write to a fresh named volume
+
+  restate:
+    image: docker.restate.dev/restatedev/restate:1.7.14
+    # Host networking lets Restate Server call the worker on 127.0.0.1:9080
+    # without the worker listening on a public interface. Linux only; on
+    # Docker Desktop, enable host networking or run restate-server natively.
+    network_mode: host
+    environment:
+      RESTATE_BIND_IP: 127.0.0.1
+    volumes:
+      - restate-data:/restate-data
+
+  postgres:
+    image: postgres:17.6
+    environment:
+      POSTGRES_USER: dbos
+      POSTGRES_DB: dbos
+      # Set it in your shell (see README) so no password is committed. With
+      # it unset, the postgres container refuses to start and says so; the
+      # other services are unaffected.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+volumes:
+  temporal-data:
+  restate-data:
+  postgres-data:
