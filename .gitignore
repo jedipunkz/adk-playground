@@ -3,6 +3,11 @@
 *.test
 *.out
 /sre-agent/sre-agent
+/durable-agent-loop/bin/
+
+# Sample runtime state (ledger, crash markers, SQLite system DB)
+/durable-agent-loop/state/
+/durable-agent-loop/*.db*
 
 # Local environment
 .env
